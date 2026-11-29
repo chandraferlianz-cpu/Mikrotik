@@ -10,17 +10,19 @@
 set [find name="pcq-upload-default" or name="pcq-download-default"] pcq-total-limit=7000KiB
 
 # 3. Buat daftar Port Game Online + DNS + ICMP di Firewall Mangle menuju jalur VIP (Paket-ICMP)
+# Catatan: Port ephemerals tinggi (49152-55000) dihapus agar trafik QUIC/YouTube/TikTok UDP tidak ikut masuk jalur VIP,
+# dan packet-size diperketat ke 0-450 bytes khusus paket realtime in-game + ping + DNS.
 /ip firewall mangle
+remove [find comment~"^VIP - "]
 add chain=forward protocol=udp dst-port=53 action=mark-connection new-connection-mark=ICMP passthrough=yes comment="VIP - DNS" place-before=0
 add chain=forward protocol=udp src-port=53 action=mark-connection new-connection-mark=ICMP passthrough=yes comment="VIP - DNS Reply" place-before=0
 add chain=forward protocol=tcp dst-port=5000-5221,5224-5227,5229-5241,5243-5508,5551-5559,5601-5700,9000-9010,30000-30300 action=mark-connection new-connection-mark=ICMP passthrough=yes comment="VIP - Mobile Legends TCP" place-before=0
 add chain=forward protocol=udp dst-port=4001-4009,5000-5221,5224-5241,5243-5508,5551-5559,5601-5700,8001-8010,9000-9010,30000-30300 action=mark-connection new-connection-mark=ICMP passthrough=yes comment="VIP - Mobile Legends UDP" place-before=0
 add chain=forward protocol=tcp dst-port=10000-10019,39003,39698,39779,39800 action=mark-connection new-connection-mark=ICMP passthrough=yes comment="VIP - Free Fire TCP" place-before=0
 add chain=forward protocol=udp dst-port=10000-10019,17000-17010 action=mark-connection new-connection-mark=ICMP passthrough=yes comment="VIP - Free Fire UDP" place-before=0
-add chain=forward protocol=udp dst-port=7000-8000,10012-10099,12235,13000-14000,20000-20019,22101-22102,49152-55000 action=mark-connection new-connection-mark=ICMP passthrough=yes comment="VIP - PUBG Roblox Genshin UDP" place-before=0
+add chain=forward protocol=udp dst-port=7000-8000,10012-10099,12235,13000-14000,20000-20019,22101-22102 action=mark-connection new-connection-mark=ICMP passthrough=yes comment="VIP - PUBG Genshin UDP" place-before=0
 add chain=forward protocol=tcp dst-port=7000-7500,9339,10012-10099,18082,27015-27050 action=mark-connection new-connection-mark=ICMP passthrough=yes comment="VIP - Steam CoC Game TCP" place-before=0
-# Batasi paket VIP maksimal 600 bytes agar update/download dalam game tidak menyedot bandwidth jalur VIP
-set [find new-packet-mark="Paket-ICMP"] packet-size=0-600
+set [find new-packet-mark="Paket-ICMP"] packet-size=0-450
 
 # 4. Update seluruh PPPoE Profile (Perbaikan Bug Burst-Threshold > Max-Limit + Jaminan Limit-At & Priority)
 # Format: rx/tx [burst-rx/tx] [threshold-rx/tx] [time-rx/tx] [priority] [limit-at-rx/tx]
@@ -60,3 +62,6 @@ set [find name="Chandra Mess"] limit-at=5M/5M max-limit=20M/20M \
 
 set [find name="BAJOL"] limit-at=2M/2M max-limit=10M/10M \
     burst-limit=15M/15M burst-threshold=7M/7M burst-time=16s/16s priority=7/7
+
+# 6. Bersihkan connection mark ICMP lama agar koneksi UDP port tinggi kembali ke jalur normal
+/ip firewall connection remove [find connection-mark="ICMP"]
