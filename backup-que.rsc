@@ -5,12 +5,20 @@
 # serial number = 968909260B77
 /queue type
 set [find name="pcq-upload-default" or name="pcq-download-default"] pcq-total-limit=7000KiB
+add kind=pcq name=PCQ-SPEEDTEST-UP-30M pcq-classifier=src-address pcq-rate=30M pcq-total-limit=7000KiB
+add kind=pcq name=PCQ-SPEEDTEST-DOWN-30M pcq-classifier=dst-address pcq-rate=30M pcq-total-limit=7000KiB
 /queue simple
 add comment="JALUR VIP ANTI-LAG: PING ICMP + DNS + GAME ONLINE" limit-at=\
     15M/15M max-limit=25M/25M name=ICMP packet-marks=Paket-ICMP priority=1/1 \
     queue=pcq-upload-default/pcq-download-default target="192.129.50.0/24,172.\
     16.20.0/24,172.16.30.0/24,10.5.50.0/24,10.20.50.0/24,10.30.50.0/24,10.10.5\
     0.0/24,10.10.80.0/24,10.1.1.0/24,192.168.99.0/24"
+add comment="JALUR KHUSUS SPEEDTEST: SEMUA CLIENT DAPAT 30 Mbps" limit-at=\
+    30M/30M max-limit=100M/100M name=SPEEDTEST-30M packet-marks=\
+    PAKET-SPEEDTEST priority=2/2 queue=\
+    PCQ-SPEEDTEST-UP-30M/PCQ-SPEEDTEST-DOWN-30M target="192.129.50.0/24,172.16\
+    .20.0/24,172.16.30.0/24,10.5.50.0/24,10.20.50.0/24,10.30.50.0/24,10.10.50.\
+    0/24,10.10.80.0/24,10.1.1.0/24,192.168.99.0/24"
 add max-limit=300M/300M name="Banwid Total" priority=2/2 queue=\
     pcq-upload-default/pcq-download-default target="192.129.50.0/\
     24,172.16.20.0/24,172.16.30.0/24,10.10.50.0/24,10.30.50.0/24,10.20.50.0/24\
